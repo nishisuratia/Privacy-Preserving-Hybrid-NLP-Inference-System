@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hybrid-nlp-inference
+  labels:
+    app: hybrid-nlp-inference
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: hybrid-nlp-inference
+  template:
+    metadata:
+      labels:
+        app: hybrid-nlp-inference
+    spec:
+      containers:
+      - name: inference-service
+        image: hybrid-nlp-inference:latest
+        ports:
+        - containerPort: 50051
+          name: grpc
+        env:
+        - name: PORT
+          value: "50051"
+        - name: ON_DEVICE_MODEL
+          value: "google/flan-t5-small"
+        resources:
+          requests:
+            memory: "2Gi"
+            cpu: "1000m"
+          limits:
+            memory: "4Gi"
+            cpu: "2000m"
+        livenessProbe:
+          tcpSocket:
+            port: 50051
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        readinessProbe:
+          tcpSocket:
+            port: 50051
+          initialDelaySeconds: 10
+          periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hybrid-nlp-inference
+  labels:
+    app: hybrid-nlp-inference
+spec:
+  type: ClusterIP
+  ports:
+  - port: 50051
+    targetPort: 50051
+    name: grpc
+  selector:
+    app: hybrid-nlp-inference
+

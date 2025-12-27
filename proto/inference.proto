@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package inference;
+
+option py_import = "inference_pb2";
+
+service HybridInferenceService {
+  rpc RewriteText(RewriteRequest) returns (RewriteResponse);
+  rpc EvaluateQuality(QualityRequest) returns (QualityResponse);
+  rpc GetMetrics(MetricsRequest) returns (MetricsResponse);
+}
+
+message RewriteRequest {
+  string text = 1;
+  string task_type = 2; // e.g., "paraphrase", "summarize", "rewrite"
+  map<string, string> metadata = 3;
+  bool force_server = 4; // Override to force server-side inference
+}
+
+message RewriteResponse {
+  string rewritten_text = 1;
+  bool on_device = 2;
+  float confidence_score = 3;
+  string confidence_method = 4; // "embedding_similarity" or "entropy"
+  bool escalated = 5;
+  float latency_ms = 6;
+  map<string, string> metadata = 7;
+}
+
+message QualityRequest {
+  string original_text = 1;
+  string rewritten_text = 2;
+  string inference_type = 3; // "on_device" or "server"
+}
+
+message QualityResponse {
+  float semantic_similarity = 1;
+  float bleu_score = 2;
+  float rouge_score = 3;
+  float semantic_drift = 4;
+  bool meets_quality_threshold = 5;
+}
+
+message MetricsRequest {
+  string time_range = 1; // e.g., "1h", "24h", "7d"
+}
+
+message MetricsResponse {
+  int32 total_requests = 1;
+  int32 on_device_count = 2;
+  int32 server_count = 3;
+  float avg_confidence = 4;
+  float avg_latency_ms = 5;
+  float server_exposure_reduction = 6; // Percentage reduction
+  float quality_score = 7;
+  map<string, float> quality_metrics = 8;
+}
+
